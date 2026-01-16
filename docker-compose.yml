@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  mongo_db:
+    image: mongo:latest
+    container_name: student_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db 
+
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MONGOURI=mongodb://mongo_db:27017/studentDB
+    volumes:
+      - ./backend:/backend            # <--- MAGIC LINE 1: Syncs your code
+      - /backend/node_modules         # <--- MAGIC LINE 2: Keeps container libraries safe
+    command: npm run dev              # <--- MAGIC LINE 3: Forces Nodemon (Hot Reload)
+    depends_on:
+      - mongo_db
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3000 
+      # - CHOKIDAR_USEPOLLING=true    # Uncomment this if hot reload doesn't work on Mac immediately
+    volumes:
+      - ./frontend:/frontend          # <--- Syncs frontend code
+      - /frontend/node_modules        # <--- Protects frontend libraries
+    depends_on:
+      - backend
+      
+volumes:
+  mongo_data:
